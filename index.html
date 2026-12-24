@@ -179,7 +179,7 @@
   'use strict';
 
   var LS_KEY = 'mahmoud-kitchen-v3';
-  var DATA_VERSION = 'v5';
+  var DATA_VERSION = 'v6';
 
   /* ============================================================
      البيانات
@@ -206,9 +206,9 @@
 
         /* --- جناح اليمين --- */
         { id: 'r1', wall: 'right', offset: 0, w: 50, h: 50, d: 0, bottom: 150, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
-        { id: 'r2', wall: 'right', offset: 60, w: 135, h: 105, d: 50, bottom: 145, kind: 'bands', bandH: 35, color: '#9ec9e8', name: 'وحدة 135×105 (3 ضلف)' },
-        { id: 'r3', wall: 'right', offset: 195, w: 40, h: 130, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 40×130' },
-        { id: 'r4', wall: 'right', offset: 235, w: 35, h: 130, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 35×130' },
+        { id: 'r2', wall: 'right', offset: 60, w: 135, h: 105, d: 50, bottom: 145, kind: 'bands', bandH: 35, doors: 3, color: '#9ec9e8', name: 'وحدة 135×105 (3 ضلف)' },
+        { id: 'r3', wall: 'right', offset: 195, w: 40, h: 130, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 40×130', doors: 2 },
+        { id: 'r4', wall: 'right', offset: 235, w: 35, h: 130, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 35×130', doors: 1 },
         { id: 'r5', wall: 'right', offset: 60, w: 210, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة سودا 210' }
       ]
     };
@@ -424,6 +424,10 @@
     var cd = Math.max(d - 2, 1);
     addBox(group, unit, lx, cy, cd / 2, w, h, cd, '#f2ede4', false, false);
     addBox(group, unit, lx, cy, Math.max(d - 1.2, 0.6), Math.max(w - 2.5, 1), Math.max(h - 2.5, 1), 2.4, color, true, false);
+    var nd = Math.max(1, Math.round(unit.doors || 1));
+    for (var i = 1; i < nd; i++) {
+      addBox(group, unit, lx - w / 2 + (w / nd) * i, cy, Math.max(d - 0.4, 0.6), 1.8, Math.max(h - 2, 1), 2.8, '#e6e0d6', false, false);
+    }
   }
 
 
@@ -754,6 +758,13 @@
         s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + (y + h - bh2) + '" width="' + w + '" height="' + bh2 +
           '" fill="#cfe6f4" stroke="#6f6a60" stroke-width="1"/>';
       }
+      if ((u.kind === 'glass' || u.kind === 'bands') && (u.doors || 1) > 1) {
+        var nd2 = Math.round(u.doors);
+        for (var di = 1; di < nd2; di++) {
+          var dx2 = x + (w / nd2) * di;
+          s += '<line class="u" data-id="' + u.id + '" x1="' + dx2 + '" y1="' + y + '" x2="' + dx2 + '" y2="' + (y + h) + '" stroke="#6f6a60" stroke-width="1"/>';
+        }
+      }
       if (u.kind === 'appliance' && u.display === 'yes') {
         s += '<rect class="u" data-id="' + u.id + '" x="' + (x + w * 0.52) + '" y="' + (y + h * 0.08) + '" width="' + Math.min(10, w * 0.22) +
           '" height="' + Math.min(14, h * 0.1) + '" fill="#12325c" stroke="none"/>';
@@ -890,6 +901,7 @@
     html += fieldNum('الموضع على الحيطة', 'offset', u.offset, 0, 900);
     if (u.kind === 'mixed') html += fieldNum('ارتفاع الزجاج العلوي', 'glassH', (u.glassH || 35), 1, 200);
     if (u.kind === 'bands') html += fieldNum('ارتفاع شريحة الزجاج', 'bandH', (u.bandH || 35), 1, 120);
+    if (u.kind === 'glass' || u.kind === 'bands') html += fieldNum('عدد الضلف', 'doors', (u.doors || 1), 1, 8);
     if (u.kind === 'counter') html += fieldNum('سماكة الرخامة', 'topT', (u.topT || 4), 1, 20);
     if (u.kind === 'appliance') {
       html += '<div class="fld"><label>المقبض</label><select data-key="handleSide">' +
