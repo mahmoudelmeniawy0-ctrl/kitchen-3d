@@ -789,8 +789,9 @@
           cyL = y + (u.topT || 4) + (h - (u.topT || 4)) / 2;
         }
         /* أفقياً: وسط أول ضلفة حتى لا يقطع النص أي خط ضلفة */
-        var cxL = x + (w / nd) / 2;
-        var cellW = w / nd;
+        var narrow = w < 60;
+        var cxL = narrow ? (x + w / 2) : (x + (w / nd) / 2);
+        var cellW = narrow ? w : (w / nd);
         var lines = (nm && h > 40 && w > 40) ? [nm, dims] : [dims];
         var fs = 10;
         var maxLen = 1;
