@@ -69,11 +69,11 @@
   }
   #views::-webkit-scrollbar{height:6px}
   #views::-webkit-scrollbar-thumb{background:#d8d1c6; border-radius:3px}
-  .card{flex:0 0 auto; width:300px; scroll-snap-align:start}
+  .card{flex:0 0 auto; width:max-content; max-width:100%; scroll-snap-align:start}
   .card .head{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px}
   .card .head h3{margin:0; font-size:12px; color:var(--muted); font-weight:600}
   .card .head button{padding:4px 8px; font-size:12px; border-radius:8px}
-  .card svg{width:100%; height:auto; display:block; background:#fbfaf8; border:1px solid var(--line); border-radius:10px}
+  .card svg{width:auto; height:auto; max-width:none; display:block; background:#fbfaf8; border:1px solid var(--line); border-radius:10px}
   .card svg .u{cursor:pointer}
   .card svg .u.sel{stroke:#e08a00; stroke-width:3}
   .card svg text{font-family:inherit; font-size:9px; fill:#3a3733; pointer-events:none; user-select:none}
@@ -119,7 +119,7 @@
     #printArea .pgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
     #printArea .pcard{border:1px solid #bbb; padding:4px}
     #printArea .pcard h4{margin:0 0 3px; font-size:11px; font-weight:600}
-    #printArea svg{width:100%; height:auto}
+    #printArea svg{width:auto; height:auto; max-width:100%}
     #printArea table{width:100%; border-collapse:collapse; margin-top:8px; font-size:10px}
     #printArea th, #printArea td{border:1px solid #bbb; padding:3px 5px; text-align:right}
   }
@@ -179,7 +179,7 @@
   'use strict';
 
   var LS_KEY = 'mahmoud-kitchen-v3';
-  var DATA_VERSION = 'v6';
+  var DATA_VERSION = 'v7';
 
   /* ============================================================
      البيانات
@@ -188,28 +188,28 @@
     return {
       room: { back: 300, left: 330, right: 330, ceiling: 280, wallT: 6 },
       units: [
-        /* --- الحيطة الوسط (من 0 عند جناح الشمال) --- */
-        { id: 'b1', wall: 'back', offset: 0, w: 78, h: 70, d: 40, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 78×70' },
-        { id: 'b2', wall: 'back', offset: 78, w: 62, h: 70, d: 40, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 62×70' },
-        { id: 'b3', wall: 'back', offset: 140, w: 150, h: 35, d: 40, bottom: 180, kind: 'glass', color: '#9ec9e8', name: 'زجاج 150×35 فوق البوتاجاز' },
-        { id: 'b4', wall: 'back', offset: 140, w: 90, h: 90, d: 60, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'بوتاجاز 90×90' },
-        { id: 'b5', wall: 'back', offset: 70, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 70' },
-        { id: 'b6', wall: 'back', offset: 230, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 70' },
+        /* --- الحيطة الوسط (الموضع 0 عند جناح الشمال) --- */
+        { id: 'b1', wall: 'back', offset: 0, w: 78, h: 70, d: 40, bottom: 180, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 78×70' },
+        { id: 'b2', wall: 'back', offset: 78, w: 62, h: 70, d: 40, bottom: 180, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 62×70' },
+        { id: 'b3', wall: 'back', offset: 140, w: 150, h: 35, d: 40, bottom: 215, kind: 'glass', color: '#9ec9e8', name: 'زجاج 150×35 فوق البوتاجاز' },
+        { id: 'b4', wall: 'back', offset: 170, w: 90, h: 90, d: 60, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'بوتاجاز 90×90' },
+        { id: 'b5', wall: 'back', offset: 0, w: 170, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 170' },
+        { id: 'b6', wall: 'back', offset: 260, w: 40, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 40' },
 
-        /* --- جناح الشمال --- */
-        { id: 'l1', wall: 'left', offset: 0, w: 70, h: 180, d: 70, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'تلاجة 70×180' },
-        { id: 'l2', wall: 'left', offset: 0, w: 80, h: 70, d: 50, bottom: 185, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 80×70' },
-        { id: 'l3', wall: 'left', offset: 70, w: 65, h: 150, d: 60, bottom: 0, kind: 'appliance', color: '#1c1c1c', handleSide: 'left', handleLen: 0.55, display: 'yes', name: 'فريزر أرضي 65×150' },
-        { id: 'l4', wall: 'left', offset: 80, w: 75, h: 70, d: 50, bottom: 155, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 75×70' },
-        { id: 'l5', wall: 'left', offset: 145, w: 45, h: 250, d: 50, bottom: 0, kind: 'glass', color: '#9ec9e8', name: 'دولاب زجاج 45×250' },
-        { id: 'l6', wall: 'left', offset: 240, w: 50, h: 50, d: 0, bottom: 150, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
+        /* --- جناح الشمال (الموضع 0 عند الحيطة الوسط) --- */
+        { id: 'l6', wall: 'left', offset: 40, w: 50, h: 50, d: 0, bottom: 200, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
+        { id: 'l4', wall: 'left', offset: 100, w: 75, h: 70, d: 50, bottom: 180, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 75×70' },
+        { id: 'l3', wall: 'left', offset: 110, w: 65, h: 150, d: 60, bottom: 0, kind: 'appliance', color: '#1c1c1c', handleSide: 'left', handleLen: 0.55, display: 'yes', name: 'فريزر أرضي 65×150' },
+        { id: 'l2', wall: 'left', offset: 175, w: 80, h: 70, d: 50, bottom: 180, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 80×70' },
+        { id: 'l1', wall: 'left', offset: 175, w: 70, h: 180, d: 70, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'تلاجة 70×180' },
+        { id: 'l5', wall: 'left', offset: 255, w: 45, h: 250, d: 50, bottom: 0, kind: 'glass', color: '#9ec9e8', name: 'دولاب زجاج 45×250' },
 
-        /* --- جناح اليمين --- */
-        { id: 'r1', wall: 'right', offset: 0, w: 50, h: 50, d: 0, bottom: 150, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
-        { id: 'r2', wall: 'right', offset: 60, w: 135, h: 105, d: 50, bottom: 145, kind: 'bands', bandH: 35, doors: 3, color: '#9ec9e8', name: 'وحدة 135×105 (3 ضلف)' },
-        { id: 'r3', wall: 'right', offset: 195, w: 40, h: 130, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 40×130', doors: 2 },
-        { id: 'r4', wall: 'right', offset: 235, w: 35, h: 130, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 35×130', doors: 1 },
-        { id: 'r5', wall: 'right', offset: 60, w: 210, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة سودا 210' }
+        /* --- جناح اليمين (الموضع 0 عند الحيطة الوسط) --- */
+        { id: 'r1', wall: 'right', offset: 40, w: 50, h: 50, d: 0, bottom: 200, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
+        { id: 'r2', wall: 'right', offset: 110, w: 135, h: 105, d: 50, bottom: 145, kind: 'bands', bandH: 35, doors: 1, color: '#9ec9e8', name: 'وحدة 135×105 (3 شرائح)' },
+        { id: 'r3', wall: 'right', offset: 245, w: 40, h: 130, d: 50, bottom: 120, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 40×130', doors: 2 },
+        { id: 'r4', wall: 'right', offset: 285, w: 35, h: 130, d: 50, bottom: 120, kind: 'glass', color: '#9ec9e8', name: 'كوفي زجاج 35×130', doors: 1 },
+        { id: 'r5', wall: 'right', offset: 110, w: 210, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة سودا 210' }
       ]
     };
   }
@@ -538,8 +538,11 @@
       } else if (u.kind === 'counter') {
         var topT = (u.topT || 4);
         var doorH = Math.max(u.h - topT, 0.5);
-        addBox(g, u, u.offset + u.w / 2, u.bottom + 10 + (doorH - 10) / 2, u.d / 2, u.w, Math.max(doorH - 10, 1), u.d, u.color || '#efece6', false, false);
-        addBox(g, u, u.offset + u.w / 2, u.bottom + 5, Math.max(u.d / 2 - 4, 1), Math.max(u.w - 2, 1), 10, Math.max(u.d - 8, 2), '#3c3c3c', false, false);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + doorH / 2, u.d / 2, u.w, doorH, u.d, u.color || '#efece6', false, false);
+        var ndc = Math.max(1, Math.round(u.doors || Math.max(1, Math.round(u.w / 52))));
+        for (var ci = 1; ci < ndc; ci++) {
+          addBox(g, u, u.offset + (u.w / ndc) * ci, u.bottom + doorH / 2, Math.max(u.d - 0.6, 0.6), 1.4, Math.max(doorH - 1.2, 1), 1.6, '#b9b3a8', false, false);
+        }
         addBox(g, u, u.offset + u.w / 2, u.bottom + doorH + topT / 2, (u.d + 2) / 2, u.w, topT, u.d + 2, '#232323', false, false);
       } else if (u.kind === 'mixed') {
         var gh = Math.min(u.glassH || 35, u.h - 1);
@@ -700,7 +703,7 @@
     var r = state.room, back = r.back, L = r.left, R = r.right, maxZ = Math.max(L, R);
     var pad = 26;
     var W = back + pad * 2, H = maxZ + pad * 2;
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
     s += '<g transform="translate(' + pad + ',' + pad + ')">';
     /* أرضية */
     s += '<rect x="0" y="0" width="' + back + '" height="' + maxZ + '" fill="#f7f4ee" stroke="none"/>';
@@ -735,9 +738,14 @@
     var r = state.room, len = wallLen(wall), ceil = r.ceiling;
     var pad = 24;
     var W = len + pad * 2, H = ceil + pad * 2;
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
     s += '<g transform="translate(' + pad + ',' + pad + ')">';
     s += '<rect x="0" y="0" width="' + len + '" height="' + ceil + '" fill="#fbf9f5" stroke="#cfc8bb"/>';
+  /* نفس المستوى في كل حيطة: أرضية 0، سقف 280، رخامة 90 */
+  s += '<line x1="0" y1="' + (ceil - 90) + '" x2="' + len + '" y2="' + (ceil - 90) + '" stroke="#c9a86a" stroke-width="1" stroke-dasharray="5 3"/>';
+  s += '<text x="-5" y="' + (ceil - 90 + 3) + '" text-anchor="end" style="font-size:9px" fill="#a9772f">90</text>';
+  s += '<text x="-5" y="' + (ceil + 3) + '" text-anchor="end" style="font-size:9px" fill="#7a756c">0</text>';
+  s += '<text x="-5" y="9" text-anchor="end" style="font-size:9px" fill="#7a756c">' + ceil + '</text>';
     /* خط الأرض والسقف */
     s += '<line x1="0" y1="' + ceil + '" x2="' + len + '" y2="' + ceil + '" stroke="#5b6067" stroke-width="4"/>';
 
@@ -770,8 +778,17 @@
           '" height="' + Math.min(14, h * 0.1) + '" fill="#12325c" stroke="none"/>';
       }
       if (u.kind === 'counter') {
-        s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + (u.topT || 4) +
+        var topTs = (u.topT || 4);
+        s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + topTs +
           '" fill="#2b2b2b" stroke="none"/>';
+        var doorHs = Math.max(u.h - topTs, 1);
+        var yBase = y + h;
+        var ndcs = Math.max(1, Math.round(u.doors || Math.max(1, Math.round(u.w / 52))));
+        for (var dic = 1; dic < ndcs; dic++) {
+          var dxc = x + (w / ndcs) * dic;
+          s += '<line class="u" data-id="' + u.id + '" x1="' + dxc + '" y1="' + (yBase - doorHs) + '" x2="' + dxc + '" y2="' + yBase + '" stroke="#8b8578" stroke-width="1"/>';
+        }
+        s += '<line class="u" data-id="' + u.id + '" x1="' + x + '" y1="' + (yBase - doorHs) + '" x2="' + (x + w) + '" y2="' + (yBase - doorHs) + '" stroke="#8b8578" stroke-width="1"/>';
       }
       if (w > 22 && h > 12) {
         var dims = u.w + '×' + u.h;
