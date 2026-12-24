@@ -193,7 +193,7 @@
         { id: 'b2', wall: 'back', offset: 78, w: 62, h: 70, d: 40, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 62×70' },
         { id: 'b3', wall: 'back', offset: 140, w: 150, h: 35, d: 40, bottom: 180, kind: 'glass', color: '#9ec9e8', name: 'زجاج 150×35 فوق البوتاجاز' },
         { id: 'b4', wall: 'back', offset: 140, w: 90, h: 90, d: 60, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'بوتاجاز 90×90' },
-        { id: 'b5', wall: 'back', offset: 70, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 140' },
+        { id: 'b5', wall: 'back', offset: 70, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 70' },
         { id: 'b6', wall: 'back', offset: 230, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 70' },
 
         /* --- جناح الشمال --- */
@@ -290,6 +290,7 @@
   var scene, camera, renderer, controls, root, selHelper, raycaster;
   var pickables = [];
   var wallMeshes = [];
+  var labelsGroup = null;
   var has3D = false;
 
   function init3D() {
@@ -424,6 +425,51 @@
     addBox(group, unit, lx, cy, Math.max(d - 1.2, 0.6), Math.max(w - 2.5, 1), Math.max(h - 2.5, 1), 2.4, color, true, false);
   }
 
+
+  function makeLabel(text) {
+    var fs = 44, pad = 12;
+    var c = document.createElement('canvas'), ctx = c.getContext('2d');
+    var font = '600 ' + fs + 'px -apple-system, "SF Arabic", "Geeza Pro", Tahoma, sans-serif';
+    ctx.font = font;
+    var tw = Math.ceil(ctx.measureText(text).width);
+    c.width = tw + pad * 2; c.height = fs + pad;
+    ctx = c.getContext('2d');
+    ctx.font = font;
+    ctx.fillStyle = 'rgba(255,255,255,0.93)';
+    var rr = 14, w = c.width, h = c.height;
+    ctx.beginPath();
+    ctx.moveTo(rr, 0); ctx.lineTo(w - rr, 0); ctx.quadraticCurveTo(w, 0, w, rr);
+    ctx.lineTo(w, h - rr); ctx.quadraticCurveTo(w, h, w - rr, h);
+    ctx.lineTo(rr, h); ctx.quadraticCurveTo(0, h, 0, h - rr);
+    ctx.lineTo(0, rr); ctx.quadraticCurveTo(0, 0, rr, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(31,41,51,0.16)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#1f2933';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, w / 2, h / 2 + 2);
+    var tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    var hh = 24;
+    sp.scale.set(hh * (w / h), hh, 1);
+    sp.renderOrder = 999;
+    return sp;
+  }
+  function buildLabels() {
+    if (labelsGroup) { root.remove(labelsGroup); labelsGroup = null; }
+    labelsGroup = new THREE.Group();
+    var r = state.room;
+    state.units.forEach(function (u) {
+      if (!u.name) return;
+      var y = Math.min(u.bottom + u.h + 16, r.ceiling - 6);
+      if (y < 12) y = 12;
+      var sp = makeLabel(u.name);
+      if (u.wall === 'back') sp.position.set(u.offset + u.w / 2, y, u.d + 10);
+      else if (u.wall === 'left') sp.position.set(u.d + 10, y, u.offset + u.w / 2);
+      else sp.position.set(r.back - u.d - 10, y, u.offset + u.w / 2);
+      labelsGroup.add(sp);
+    });
+    root.add(labelsGroup);
+  }
   function buildScene() {
     if (!has3D) return;
     while (root.children.length) {
@@ -520,6 +566,7 @@
 
       root.add(g);
     });
+    buildLabels();
 
     if (state.sel) {
       var g2 = null;
