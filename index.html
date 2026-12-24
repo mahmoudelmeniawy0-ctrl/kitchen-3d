@@ -773,14 +773,42 @@
         s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + (u.topT || 4) +
           '" fill="#2b2b2b" stroke="none"/>';
       }
-      if (w > 34 && h > 16) {
-        var dimTxt = '<text direction="ltr" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 3) + '" text-anchor="middle">' + esc(u.w + '×' + u.h) + '</text>';
-        if (h > 42 && w > 40 && u.name) {
-          var nm = String(u.name).replace(/[0-9×\s]+$/, '').trim() || String(u.name);
-          s += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 - 4) + '" text-anchor="middle" style="font-size:8px">' + esc(nm) + '</text>';
-          s += '<text direction="ltr" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 8) + '" text-anchor="middle" style="font-size:8px">' + esc(u.w + '×' + u.h) + '</text>';
-        } else {
-          s += dimTxt;
+      if (w > 22 && h > 12) {
+        var dims = u.w + '×' + u.h;
+        var nm = String(u.name || '').replace(/[0-9×\s]+$/, '').trim();
+        var nd = Math.max(1, Math.round(u.doors || 1));
+        /* منطقة آمنة: وسط الشريحة الوسطى، أو وسط الفيبر، أو وسط الوحدة */
+        var cyL = y + h / 2;
+        if (u.kind === 'bands') {
+          var bhL = Math.min(u.bandH || 35, h / 3);
+          cyL = y + bhL + (h - 2 * bhL) / 2;
+        } else if (u.kind === 'mixed') {
+          var ghL = Math.min(u.glassH || 35, h - 1);
+          cyL = y + ghL + (h - ghL) / 2;
+        } else if (u.kind === 'counter') {
+          cyL = y + (u.topT || 4) + (h - (u.topT || 4)) / 2;
+        }
+        /* أفقياً: وسط أول ضلفة حتى لا يقطع النص أي خط ضلفة */
+        var cxL = x + (w / nd) / 2;
+        var cellW = w / nd;
+        var lines = (nm && h > 40 && w > 40) ? [nm, dims] : [dims];
+        var fs = 8;
+        var maxLen = 1;
+        for (var li = 0; li < lines.length; li++) maxLen = Math.max(maxLen, lines[li].length);
+        var avail = Math.min(cellW, w) - 4;
+        if (maxLen * fs * 0.52 > avail) fs = Math.max(4.6, avail / (maxLen * 0.52));
+        var tw = maxLen * fs * 0.52;
+        var th = lines.length * (fs + 1.6);
+        var bx = cxL - tw / 2 - 2.5, by = cyL - th / 2 - 1.5;
+        bx = Math.max(x + 1, Math.min(bx, x + w - (tw + 5) - 1));
+        by = Math.max(y + 1, Math.min(by, y + h - (th + 3) - 1));
+        s += '<rect x="' + bx + '" y="' + by + '" width="' + (tw + 5) + '" height="' + (th + 3) +
+          '" rx="2" fill="#ffffff" fill-opacity="0.93" stroke="#8a857b" stroke-width="0.6"/>';
+        for (var li2 = 0; li2 < lines.length; li2++) {
+          var ty = by + 1.5 + (fs + 1.6) * li2 + fs * 0.85;
+          s += '<text direction="' + (lines[li2] === dims ? 'ltr' : 'rtl') + '" x="' + (bx + (tw + 5) / 2) + '" y="' + ty +
+            '" text-anchor="middle" fill="#3c3c3c" font-size="' + fs.toFixed(1) + '" font-weight="600" style="font-size:' + fs.toFixed(1) + 'px">' +
+            esc(lines[li2]) + '</text>';
         }
       }
     });
