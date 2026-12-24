@@ -27,8 +27,14 @@
     padding-top:calc(8px + env(safe-area-inset-top));
   }
   header#bar::-webkit-scrollbar{display:none}
-  .title{font-weight:700; font-size:15px; margin-inline-end:auto; white-space:nowrap}
+  .title{font-weight:700; font-size:15px; margin-inline-end:auto; white-space:nowrap; flex:0 0 auto}
   .title small{display:block; font-weight:400; font-size:11px; color:var(--muted)}
+  @media (max-width:900px){
+    header#bar{gap:5px; padding-inline:8px}
+    .title{font-size:14px}
+    .title small{display:none}
+    header#bar button{padding:7px 9px; font-size:13px}
+  }
   button{
     font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink);
     padding:8px 11px; border-radius:10px; white-space:nowrap; cursor:pointer; line-height:1;
@@ -369,7 +375,9 @@
     var w = stage.clientWidth || 1, h = stage.clientHeight || 1;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.fov = camera.aspect < 1 ? 56 : 46;
     camera.updateProjectionMatrix();
+    if (!customCam) setCam(camKind);
   }
 
   var matCache = {};
@@ -563,36 +571,38 @@
     render3D();
   }
 
+  var camKind = 'iso';
+  var customCam = false;
+  function fitDistance() {
+    var r = state.room;
+    var rad = Math.sqrt(Math.pow(r.back / 2, 2) + Math.pow(r.ceiling / 2, 2) + Math.pow(Math.max(r.left, r.right) / 2, 2));
+    var vhalf = (camera.fov * Math.PI / 180) / 2;
+    var hhalf = Math.atan(Math.tan(vhalf) * camera.aspect);
+    var half = Math.min(vhalf, hhalf);
+    return rad / Math.sin(half) * 1.02;
+  }
   function setCam(kind) {
     if (!has3D) return;
+    camKind = kind || 'iso';
     var r = state.room, back = r.back, L = r.left, R = r.right, ceil = r.ceiling;
     var midZ = Math.max(L, R) / 2;
-    var pos, tgt;
-    if (kind === 'top') {
-      pos = [back / 2, Math.max(back, L, R) * 1.55, midZ + Math.max(back, L, R) * 0.5];
-      tgt = [back / 2, 0, midZ];
-    } else if (kind === 'front') {
-      pos = [back / 2, 165, midZ + Math.max(back, L, R) * 1.55];
-      tgt = [back / 2, 120, 0];
-    } else if (kind === 'left') {
-      pos = [-Math.max(back, L, R) * 1.15, 260, midZ * 0.8];
-      tgt = [back / 2, 110, midZ * 0.55];
-    } else if (kind === 'right') {
-      pos = [back + Math.max(back, L, R) * 1.15, 260, midZ * 0.8];
-      tgt = [back / 2, 110, midZ * 0.55];
-    } else {
-      pos = [back * 0.5, ceil * 1.80, Math.max(back, L, R) * 1.62];
-      tgt = [back / 2, 65, Math.max(L, R) * 0.34];
-    }
-    camera.position.set(pos[0], pos[1], pos[2]);
+    var dir, tgt;
+    if (camKind === 'top') { dir = [0, 1, 0.35]; tgt = [back / 2, 0, midZ]; }
+    else if (camKind === 'front') { dir = [0, 0.32, 1]; tgt = [back / 2, ceil * 0.45, midZ]; }
+    else if (camKind === 'left') { dir = [-1, 0.42, 0.6]; tgt = [back / 2, ceil * 0.45, midZ]; }
+    else if (camKind === 'right') { dir = [1, 0.42, 0.6]; tgt = [back / 2, ceil * 0.45, midZ]; }
+    else { dir = [0.42, 0.88, 1.0]; tgt = [back / 2, ceil * 0.45, midZ]; }
+    var len = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]) || 1;
+    var d = fitDistance();
+    camera.position.set(tgt[0] + dir[0] / len * d, tgt[1] + dir[1] / len * d, tgt[2] + dir[2] / len * d);
     if (controls) { controls.target.set(tgt[0], tgt[1], tgt[2]); controls.update(); }
     camera.lookAt(tgt[0], tgt[1], tgt[2]);
     render3D();
     if (location.search.indexOf('debug=1') >= 0) {
-      var d = Math.sqrt(Math.pow(camera.position.x - tgt[0], 2) + Math.pow(camera.position.y - tgt[1], 2) + Math.pow(camera.position.z - tgt[2], 2));
+      var dd = Math.sqrt(Math.pow(camera.position.x - tgt[0], 2) + Math.pow(camera.position.y - tgt[1], 2) + Math.pow(camera.position.z - tgt[2], 2));
       document.getElementById('hint').textContent = 'DBG pos=' + [camera.position.x, camera.position.y, camera.position.z].map(Math.round).join(',') +
-        ' tgt=' + tgt.map(Math.round).join(',') + ' dist=' + Math.round(d) + ' fov=' + camera.fov + ' aspect=' + camera.aspect.toFixed(2) +
-        ' size=' + renderer.domElement.width + 'x' + renderer.domElement.height + ' stage=' + document.getElementById('stage').clientWidth + 'x' + document.getElementById('stage').clientHeight;
+        ' tgt=' + tgt.map(Math.round).join(',') + ' dist=' + Math.round(dd) + ' fov=' + camera.fov + ' aspect=' + camera.aspect.toFixed(2) +
+        ' stage=' + document.getElementById('stage').clientWidth + 'x' + document.getElementById('stage').clientHeight;
     }
   }
 
@@ -1025,6 +1035,7 @@
       } catch (e) {}
       setCam(q.cam || 'iso');
       if (q.cx != null && q.cx !== '') {
+        customCam = true;
         camera.position.set(parseFloat(q.cx), parseFloat(q.cy), parseFloat(q.cz));
         if (controls) { controls.target.set(parseFloat(q.tx), parseFloat(q.ty), parseFloat(q.tz)); controls.update(); }
         render3D();
