@@ -775,7 +775,7 @@
       }
       if (w > 22 && h > 12) {
         var dims = u.w + '×' + u.h;
-        var nm = String(u.name || '').replace(/[0-9×\s]+$/, '').trim();
+        var nm = String(u.name || '').replace(/[0-9].*$/, '').replace(/[()\s]+$/, '').trim();
         var nd = Math.max(1, Math.round(u.doors || 1));
         /* منطقة آمنة: وسط الشريحة الوسطى، أو وسط الفيبر، أو وسط الوحدة */
         var cyL = y + h / 2;
