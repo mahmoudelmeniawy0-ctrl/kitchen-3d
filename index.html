@@ -173,6 +173,7 @@
   'use strict';
 
   var LS_KEY = 'mahmoud-kitchen-v3';
+  var DATA_VERSION = 'v4';
 
   /* ============================================================
      البيانات
@@ -229,13 +230,14 @@
       if (!raw) return null;
       var s = JSON.parse(raw);
       if (!s || !s.room || !Array.isArray(s.units)) return null;
+      if (s.version !== DATA_VERSION) return null;
       return s;
     } catch (e) { return null; }
   }
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      try { localStorage.setItem(LS_KEY, JSON.stringify({ room: state.room, units: state.units })); } catch (e) {}
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ version: DATA_VERSION, room: state.room, units: state.units })); } catch (e) {}
     }, 180);
   }
   function snapshot() { return JSON.stringify({ room: state.room, units: state.units }); }
@@ -281,6 +283,7 @@
      ============================================================ */
   var scene, camera, renderer, controls, root, selHelper, raycaster;
   var pickables = [];
+  var wallMeshes = [];
   var has3D = false;
 
   function init3D() {
@@ -435,30 +438,34 @@
     root.add(floor);
 
     var wallMat = new THREE.MeshStandardMaterial({
-      color: 0xdfe3e6, roughness: 0.9, transparent: true, opacity: 0.38,
-      depthWrite: false, side: THREE.DoubleSide
+      color: 0xf2efe9, roughness: 0.95, transparent: true, opacity: 0.95,
+      depthWrite: true, side: THREE.DoubleSide
     });
+    wallMeshes = [];
     var wallEdge = new THREE.LineBasicMaterial({ color: 0x9a948a, transparent: true, opacity: 0.55 });
 
     /* الحيطة الوسط */
     var bw = new THREE.Mesh(new THREE.BoxGeometry(back + t * 2, ceil, t), wallMat);
     bw.position.set(back / 2, ceil / 2, -t / 2);
     bw.receiveShadow = true; bw.castShadow = true;
-    root.add(bw);
+    bw.userData.side = 'back';
+    root.add(bw); wallMeshes.push(bw);
     root.add(new THREE.LineSegments(new THREE.EdgesGeometry(bw.geometry), wallEdge).copy(bw));
 
     /* جناح الشمال */
     var lw = new THREE.Mesh(new THREE.BoxGeometry(t, ceil, L), wallMat);
     lw.position.set(-t / 2, ceil / 2, L / 2);
     lw.receiveShadow = true; lw.castShadow = true;
-    root.add(lw);
+    lw.userData.side = 'left';
+    root.add(lw); wallMeshes.push(lw);
     root.add(new THREE.LineSegments(new THREE.EdgesGeometry(lw.geometry), wallEdge).copy(lw));
 
     /* جناح اليمين */
     var rw = new THREE.Mesh(new THREE.BoxGeometry(t, ceil, R), wallMat);
     rw.position.set(back + t / 2, ceil / 2, R / 2);
     rw.receiveShadow = true; rw.castShadow = true;
-    root.add(rw);
+    rw.userData.side = 'right';
+    root.add(rw); wallMeshes.push(rw);
     root.add(new THREE.LineSegments(new THREE.EdgesGeometry(rw.geometry), wallEdge).copy(rw));
 
     /* الوحدات */
@@ -472,7 +479,8 @@
       } else if (u.kind === 'counter') {
         var topT = (u.topT || 4);
         var doorH = Math.max(u.h - topT, 0.5);
-        addBox(g, u, u.offset + u.w / 2, u.bottom + doorH / 2, u.d / 2, u.w, doorH, u.d, u.color || '#f2f0ec', false, false);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + 10 + (doorH - 10) / 2, u.d / 2, u.w, Math.max(doorH - 10, 1), u.d, u.color || '#efece6', false, false);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + 5, Math.max(u.d / 2 - 4, 1), Math.max(u.w - 2, 1), 10, Math.max(u.d - 8, 2), '#3c3c3c', false, false);
         addBox(g, u, u.offset + u.w / 2, u.bottom + doorH + topT / 2, (u.d + 2) / 2, u.w, topT, u.d + 2, '#232323', false, false);
       } else if (u.kind === 'mixed') {
         var gh = Math.min(u.glassH || 35, u.h - 1);
@@ -528,9 +536,26 @@
   }
 
   var rafId = null;
+  function updateWallFade() {
+    if (!wallMeshes || !wallMeshes.length) return;
+    var r = state.room;
+    for (var i = 0; i < wallMeshes.length; i++) {
+      var w = wallMeshes[i], m = w.material, outside = false;
+      if (w.userData.side === 'back') outside = camera.position.z < -2;
+      else if (w.userData.side === 'left') outside = camera.position.x < -2;
+      else outside = camera.position.x > r.back + 2;
+      var target = outside ? 0.08 : 0.95;
+      if (Math.abs(m.opacity - target) > 0.01) {
+        m.opacity = target;
+        m.transparent = outside;
+        m.depthWrite = !outside;
+      }
+    }
+  }
   function render3D() {
     if (!has3D || !renderer) return;
     if (controls) controls.update();
+    updateWallFade();
     renderer.render(scene, camera);
   }
   function loop() {
@@ -556,8 +581,8 @@
       pos = [back + Math.max(back, L, R) * 1.15, 260, midZ * 0.8];
       tgt = [back / 2, 110, midZ * 0.55];
     } else {
-      pos = [back * 0.56, ceil * 1.58, Math.max(back, L, R) * 1.90];
-      tgt = [back / 2, 100, midZ * 0.42];
+      pos = [back * 0.5, ceil * 1.80, Math.max(back, L, R) * 1.62];
+      tgt = [back / 2, 65, Math.max(L, R) * 0.34];
     }
     camera.position.set(pos[0], pos[1], pos[2]);
     if (controls) { controls.target.set(tgt[0], tgt[1], tgt[2]); controls.update(); }
@@ -699,6 +724,7 @@
       });
       host.appendChild(d);
     });
+    if (!host.dataset.init) { host.dataset.init = '1'; host.scrollLeft = 0; }
   }
 
   /* ============================================================
@@ -1037,7 +1063,7 @@
     scrim.addEventListener('click', function () { closeSheet(); buildViews(); buildScene(); });
 
     window.addEventListener('beforeunload', function () {
-      try { localStorage.setItem(LS_KEY, JSON.stringify({ room: state.room, units: state.units })); } catch (e) {}
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ version: DATA_VERSION, room: state.room, units: state.units })); } catch (e) {}
     });
   }
 
