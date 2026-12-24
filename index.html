@@ -637,8 +637,9 @@
       }
       if (w > 34 && h > 16) {
         var dimTxt = '<text direction="ltr" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 3) + '" text-anchor="middle">' + esc(u.w + '×' + u.h) + '</text>';
-        if (h > 42 && w > 52 && u.name) {
-          s += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 - 4) + '" text-anchor="middle" style="font-size:8px">' + esc(u.name) + '</text>';
+        if (h > 42 && w > 40 && u.name) {
+          var nm = String(u.name).replace(/[0-9×\s]+$/, '').trim() || String(u.name);
+          s += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 - 4) + '" text-anchor="middle" style="font-size:8px">' + esc(nm) + '</text>';
           s += '<text direction="ltr" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 8) + '" text-anchor="middle" style="font-size:8px">' + esc(u.w + '×' + u.h) + '</text>';
         } else {
           s += dimTxt;
