@@ -192,7 +192,7 @@
         /* --- جناح الشمال --- */
         { id: 'l1', wall: 'left', offset: 0, w: 70, h: 180, d: 70, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'تلاجة 70×180' },
         { id: 'l2', wall: 'left', offset: 0, w: 80, h: 70, d: 50, bottom: 185, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 80×70' },
-        { id: 'l3', wall: 'left', offset: 70, w: 65, h: 150, d: 60, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'فريزر أرضي 65×150' },
+        { id: 'l3', wall: 'left', offset: 70, w: 65, h: 150, d: 60, bottom: 0, kind: 'appliance', color: '#1c1c1c', handleSide: 'left', handleLen: 0.55, display: 'yes', name: 'فريزر أرضي 65×150' },
         { id: 'l4', wall: 'left', offset: 80, w: 75, h: 70, d: 50, bottom: 155, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 75×70' },
         { id: 'l5', wall: 'left', offset: 145, w: 45, h: 250, d: 50, bottom: 0, kind: 'glass', color: '#9ec9e8', name: 'دولاب زجاج 45×250' },
         { id: 'l6', wall: 'left', offset: 240, w: 50, h: 50, d: 0, bottom: 150, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
@@ -482,10 +482,22 @@
       } else if (u.kind === 'glass') {
         glassFront(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d, u.w, u.h, u.color || '#9ec9e8');
       } else if (u.kind === 'appliance') {
-        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d / 2, u.w, u.h, u.d, u.color || '#b3bbc3', false, true);
-        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d - 1, Math.max(u.w - 6, 1), Math.max(u.h - 8, 1), 2, '#98a1a9', false, true);
-        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h * 0.62, u.d + 0.4, Math.max(u.w - 4, 1), 2, 1.2, '#5f676d', false, false);
-        addBox(g, u, u.offset + u.w - 9, u.bottom + u.h * 0.75, u.d + 1.4, 3, Math.max(u.h * 0.18, 8), 3, '#5f676d', false, false);
+        var bodyC = u.color || '#b3bbc3';
+        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d / 2, u.w, u.h, u.d, bodyC, false, true);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d - 1, Math.max(u.w - 4, 1), Math.max(u.h - 6, 1), 2, bodyC, false, true);
+        var viewerLeftAtHigh = (u.wall === 'left');
+        var handleAtHigh = (u.handleSide === 'left') ? viewerLeftAtHigh : !viewerLeftAtHigh;
+        var hx = handleAtHigh ? (u.offset + u.w - 5) : (u.offset + 5);
+        var hl = (u.handleLen || 0.18) * u.h;
+        addBox(g, u, hx, u.bottom + u.h * 0.5, u.d + 1.2, 3, Math.max(hl, 8), 3, '#b9bec2', false, true);
+        if (u.display === 'yes') {
+          var dw = Math.min(14, u.w * 0.3), dh = Math.min(18, u.h * 0.14);
+          var dx = handleAtHigh ? (u.offset + u.w * 0.34) : (u.offset + u.w * 0.66);
+          addBox(g, u, dx, u.bottom + u.h * 0.85, u.d + 0.8, dw, dh, 1.6, '#0f2f57', false, false);
+          addBox(g, u, dx, u.bottom + u.h * 0.85 + dh * 0.18, u.d + 1.6, dw * 0.75, Math.max(dh * 0.2, 2), 1.2, '#4a86d8', false, false);
+        } else {
+          addBox(g, u, u.offset + u.w / 2, u.bottom + u.h * 0.62, u.d + 0.4, Math.max(u.w - 4, 1), 2, 1.2, '#5f676d', false, false);
+        }
       } else {
         addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d / 2, u.w, u.h, u.d, u.color || '#8d9299', false, false);
       }
@@ -631,6 +643,10 @@
         s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + gh +
           '" fill="#cfe6f4" stroke="#6f6a60" stroke-width="1"/>';
       }
+      if (u.kind === 'appliance' && u.display === 'yes') {
+        s += '<rect class="u" data-id="' + u.id + '" x="' + (x + w * 0.52) + '" y="' + (y + h * 0.08) + '" width="' + Math.min(10, w * 0.22) +
+          '" height="' + Math.min(14, h * 0.1) + '" fill="#12325c" stroke="none"/>';
+      }
       if (u.kind === 'counter') {
         s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + (u.topT || 4) +
           '" fill="#2b2b2b" stroke="none"/>';
@@ -762,6 +778,14 @@
     html += fieldNum('الموضع على الحيطة', 'offset', u.offset, 0, 900);
     if (u.kind === 'mixed') html += fieldNum('ارتفاع الزجاج العلوي', 'glassH', (u.glassH || 35), 1, 200);
     if (u.kind === 'counter') html += fieldNum('سماكة الرخامة', 'topT', (u.topT || 4), 1, 20);
+    if (u.kind === 'appliance') {
+      html += '<div class="fld"><label>المقبض</label><select data-key="handleSide">' +
+        '<option value="right"' + ((u.handleSide || 'right') === 'right' ? ' selected' : '') + '>يمين</option>' +
+        '<option value="left"' + (u.handleSide === 'left' ? ' selected' : '') + '>شمال</option></select></div>';
+      html += '<div class="fld"><label>شاشة</label><select data-key="display">' +
+        '<option value="no"' + ((u.display || 'no') === 'no' ? ' selected' : '') + '>مفيش</option>' +
+        '<option value="yes"' + (u.display === 'yes' ? ' selected' : '') + '>فيه</option></select></div>';
+    }
     html += '<div class="fld wide"><label>اللون</label><input type="color" data-key="color" value="' + (u.color || '#8d9299') + '">';
     html += '<div class="chips">';
     PALETTE.forEach(function (c) {
@@ -974,6 +998,11 @@
         });
       } catch (e) {}
       setCam(q.cam || 'iso');
+      if (q.cx != null && q.cx !== '') {
+        camera.position.set(parseFloat(q.cx), parseFloat(q.cy), parseFloat(q.cz));
+        if (controls) { controls.target.set(parseFloat(q.tx), parseFloat(q.ty), parseFloat(q.tz)); controls.update(); }
+        render3D();
+      }
       loop();
     } else {
       document.getElementById('hint').textContent = 'الرسم ثلاثي الأبعاد محتاج إنترنت أول مرة (مكتبة three.js). المسقط والواجهات شغالين عادي.';
