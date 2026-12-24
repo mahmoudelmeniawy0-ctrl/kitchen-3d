@@ -696,7 +696,18 @@
     }
   }
 
-  function refreshAll() { buildScene(); buildViews(); }
+  function refreshAll() {
+    buildScene();
+    buildViews();
+    var tag = document.getElementById('seltag');
+    if (tag && state.sel) {
+      var u = findUnit(state.sel);
+      if (u) {
+        tag.style.display = 'block';
+        tag.innerHTML = 'محدد: <b>' + esc(u.name || 'وحدة') + '</b> · ' + u.w + '×' + u.h + '×' + u.d;
+      }
+    }
+  }
 
   var sheet = document.getElementById('sheet');
   var scrim = document.getElementById('scrim');
