@@ -549,7 +549,7 @@
       } else if (u.kind === 'bands') {
         var bh = Math.min(u.bandH || 35, u.h / 3);
         var mh = Math.max(u.h - bh * 2, 1);
-        addBox(g, u, u.offset + u.w / 2, u.bottom + bh + mh / 2, u.d / 2, u.w, mh, u.d, u.color || '#8d9299', false, false);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + bh + mh / 2, u.d / 2, u.w, mh, u.d, '#8d9299', false, false);
         glassFront(g, u, u.offset + u.w / 2, u.bottom + bh / 2, u.d, u.w, bh, '#9ec9e8');
         glassFront(g, u, u.offset + u.w / 2, u.bottom + u.h - bh / 2, u.d, u.w, bh, '#9ec9e8');
       } else if (u.kind === 'glass') {
