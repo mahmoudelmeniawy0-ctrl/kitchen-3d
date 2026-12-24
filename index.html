@@ -573,13 +573,28 @@
 
   var camKind = 'iso';
   var customCam = false;
-  function fitDistance() {
+  var fitCam = null;
+  function fitDistance(dir, tgt) {
     var r = state.room;
-    var rad = Math.sqrt(Math.pow(r.back / 2, 2) + Math.pow(r.ceiling / 2, 2) + Math.pow(Math.max(r.left, r.right) / 2, 2));
-    var vhalf = (camera.fov * Math.PI / 180) / 2;
-    var hhalf = Math.atan(Math.tan(vhalf) * camera.aspect);
-    var half = Math.min(vhalf, hhalf);
-    return rad / Math.sin(half) * 1.02;
+    var xs = [0, r.back], ys = [0, r.ceiling], zs = [0, Math.max(r.left, r.right)];
+    if (!fitCam) fitCam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 5, 6000);
+    fitCam.fov = camera.fov; fitCam.aspect = camera.aspect;
+    fitCam.updateProjectionMatrix();
+    var v = new THREE.Vector3();
+    function ok(d) {
+      fitCam.position.set(tgt[0] + dir[0] * d, tgt[1] + dir[1] * d, tgt[2] + dir[2] * d);
+      fitCam.lookAt(tgt[0], tgt[1], tgt[2]);
+      fitCam.updateMatrixWorld();
+      fitCam.updateProjectionMatrix();
+      for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) for (var k = 0; k < 2; k++) {
+        v.set(xs[i], ys[j], zs[k]).project(fitCam);
+        if (Math.abs(v.x) > 0.93 || Math.abs(v.y) > 0.93) return false;
+      }
+      return true;
+    }
+    var lo = 50, hi = 4000;
+    for (var n = 0; n < 26; n++) { var mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
+    return hi;
   }
   function setCam(kind) {
     if (!has3D) return;
@@ -591,9 +606,9 @@
     else if (camKind === 'front') { dir = [0, 0.32, 1]; tgt = [back / 2, ceil * 0.45, midZ]; }
     else if (camKind === 'left') { dir = [-1, 0.42, 0.6]; tgt = [back / 2, ceil * 0.45, midZ]; }
     else if (camKind === 'right') { dir = [1, 0.42, 0.6]; tgt = [back / 2, ceil * 0.45, midZ]; }
-    else { dir = [0.42, 0.88, 1.0]; tgt = [back / 2, ceil * 0.45, midZ]; }
+    else { dir = [0.40, 1.05, 1.0]; tgt = [back / 2, ceil * 0.42, midZ]; }
     var len = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]) || 1;
-    var d = fitDistance();
+    var d = fitDistance([dir[0] / len, dir[1] / len, dir[2] / len], tgt);
     camera.position.set(tgt[0] + dir[0] / len * d, tgt[1] + dir[1] / len * d, tgt[2] + dir[2] / len * d);
     if (controls) { controls.target.set(tgt[0], tgt[1], tgt[2]); controls.update(); }
     camera.lookAt(tgt[0], tgt[1], tgt[2]);
