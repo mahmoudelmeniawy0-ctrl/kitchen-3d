@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4f2ee">
+<title>تصميم المطبخ 3D</title>
+<style>
+  :root{
+    --bg:#f4f2ee; --panel:#ffffff; --line:#e4ded4; --ink:#1c1c1e; --muted:#7a756c;
+    --accent:#b07d3a; --accent-soft:#f3e8d8; --danger:#b3261e; --glass:#8fbcd9;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif;
+    font-size:15px; overscroll-behavior:none;
+  }
+  #app{display:flex; flex-direction:column; height:100dvh; height:100vh; overflow:hidden}
+
+  /* ---------- toolbar ---------- */
+  header#bar{
+    display:flex; align-items:center; gap:6px; padding:8px 10px; background:var(--panel);
+    border-bottom:1px solid var(--line); overflow-x:auto; flex:0 0 auto;
+    padding-top:calc(8px + env(safe-area-inset-top));
+  }
+  header#bar::-webkit-scrollbar{display:none}
+  .title{font-weight:700; font-size:15px; margin-inline-end:auto; white-space:nowrap}
+  .title small{display:block; font-weight:400; font-size:11px; color:var(--muted)}
+  button{
+    font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink);
+    padding:8px 11px; border-radius:10px; white-space:nowrap; cursor:pointer; line-height:1;
+  }
+  button:active{background:#efeae2}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  button.ghost{background:transparent}
+  button.danger{color:var(--danger); border-color:#e8c9c5}
+  button[disabled]{opacity:.4}
+
+  /* ---------- main ---------- */
+  main{flex:1 1 auto; display:grid; grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; min-height:0}
+  #stage{position:relative; min-height:0; background:linear-gradient(180deg,#eef1f4,#e3e7ea); overflow:hidden}
+  #stage canvas{display:block; width:100%; height:100%; touch-action:none}
+  #hint{
+    position:absolute; inset-inline-start:10px; top:10px; background:rgba(255,255,255,.88);
+    border:1px solid var(--line); border-radius:10px; padding:6px 9px; font-size:12px; color:var(--muted);
+    pointer-events:none; max-width:70%;
+  }
+  #camrow{position:absolute; inset-inline-end:10px; top:10px; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; max-width:60%}
+  #camrow button{padding:7px 9px; font-size:12px; background:rgba(255,255,255,.92)}
+  #seltag{
+    position:absolute; inset-inline-start:10px; bottom:10px; background:rgba(255,255,255,.95);
+    border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:12px; display:none;
+  }
+  #seltag b{color:var(--accent)}
+
+  /* ---------- 2D views ---------- */
+  #views{
+    display:flex; gap:10px; overflow-x:auto; padding:10px; background:var(--panel);
+    border-top:1px solid var(--line); flex:0 0 auto; scroll-snap-type:x proximity;
+  }
+  #views::-webkit-scrollbar{height:6px}
+  #views::-webkit-scrollbar-thumb{background:#d8d1c6; border-radius:3px}
+  .card{flex:0 0 auto; width:300px; scroll-snap-align:start}
+  .card .head{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px}
+  .card .head h3{margin:0; font-size:12px; color:var(--muted); font-weight:600}
+  .card .head button{padding:4px 8px; font-size:12px; border-radius:8px}
+  .card svg{width:100%; height:auto; display:block; background:#fbfaf8; border:1px solid var(--line); border-radius:10px}
+  .card svg .u{cursor:pointer}
+  .card svg .u.sel{stroke:#e08a00; stroke-width:3}
+  .card svg text{font-family:inherit; font-size:9px; fill:#3a3733; pointer-events:none; user-select:none}
+
+  /* ---------- sheet ---------- */
+  #scrim{position:fixed; inset:0; background:rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:.2s; z-index:19}
+  #scrim.on{opacity:1; pointer-events:auto}
+  #sheet{
+    position:fixed; inset-inline:0; bottom:0; z-index:20; background:var(--panel);
+    border-radius:18px 18px 0 0; box-shadow:0 -10px 34px rgba(0,0,0,.22);
+    transform:translateY(112%); transition:transform .26s cubic-bezier(.2,.8,.2,1);
+    max-height:78dvh; max-height:78vh; overflow:auto; -webkit-overflow-scrolling:touch;
+    padding:10px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  #sheet.open{transform:translateY(0)}
+  #sheet .grip{width:42px; height:4px; border-radius:2px; background:#dcd5c9; margin:2px auto 10px}
+  #sheet h2{margin:0 0 10px; font-size:16px; display:flex; align-items:center; gap:8px}
+  #sheet h2 .dot{width:10px; height:10px; border-radius:50%; background:var(--accent); flex:0 0 auto}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  .fld{display:flex; flex-direction:column; gap:4px}
+  .fld label{font-size:12px; color:var(--muted)}
+  .fld input, .fld select{
+    font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:#fdfcfa; width:100%;
+  }
+  .fld input[type=color]{padding:2px; height:40px}
+  .fld.wide{grid-column:1 / -1}
+  .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .row > *{flex:1 1 auto}
+  .note{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5}
+  .warn{font-size:12px; color:var(--danger); margin-top:8px}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+  .chip{width:26px; height:26px; border-radius:7px; border:1px solid rgba(0,0,0,.15); cursor:pointer}
+  .chip.on{outline:2px solid var(--accent); outline-offset:1px}
+
+  #printArea{display:none}
+  @media print{
+    @page{size:A4 landscape; margin:10mm}
+    body{background:#fff}
+    #app, #scrim, #sheet{display:none !important}
+    #printArea{display:block !important; font-size:11px; color:#000}
+    #printArea h1{font-size:16px; margin:0 0 6px}
+    #printArea .pgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+    #printArea .pcard{border:1px solid #bbb; padding:4px}
+    #printArea .pcard h4{margin:0 0 3px; font-size:11px; font-weight:600}
+    #printArea svg{width:100%; height:auto}
+    #printArea table{width:100%; border-collapse:collapse; margin-top:8px; font-size:10px}
+    #printArea th, #printArea td{border:1px solid #bbb; padding:3px 5px; text-align:right}
+  }
+
+  @media (min-width:1000px) and (min-height:700px){
+    main{grid-template-columns:minmax(0,1fr) 430px; grid-template-rows:1fr}
+    #views{flex-direction:column; overflow-x:hidden; overflow-y:auto; border-top:none;
+           border-inline-start:1px solid var(--line)}
+    .card{width:auto; flex:0 0 auto}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <div class="title">تصميم المطبخ<small>كل حاجة قابلة للتعديل — اضغط أي وحدة</small></div>
+    <button id="btnAdd" class="primary">+ وحدة</button>
+    <button id="btnRoom">المقاسات</button>
+    <button id="btnUndo" class="ghost" title="تراجع">↩︎ تراجع</button>
+    <button id="btnJson" class="ghost">JSON</button>
+    <button id="btnImport" class="ghost">استيراد</button>
+    <button id="btnPng" class="ghost">صورة</button>
+    <button id="btnPrint" class="ghost">طباعة / PDF</button>
+    <button id="btnReset" class="ghost danger">الأصلي</button>
+    <input id="fileImport" type="file" accept="application/json,.json" style="display:none">
+  </header>
+
+  <main>
+    <div id="stage">
+      <div id="hint">اسحب بإصبع للدوران · إصبعين للتقريب والتحريك · اضغط وحدة للتعديل</div>
+      <div id="camrow">
+        <button data-cam="iso">زاوية</button>
+        <button data-cam="top">من فوق</button>
+        <button data-cam="left">من الشمال</button>
+        <button data-cam="right">من اليمين</button>
+        <button data-cam="front">من قدام</button>
+      </div>
+      <div id="seltag"></div>
+    </div>
+    <div id="views"></div>
+  </main>
+</div>
+
+<div id="scrim"></div>
+<div id="sheet" aria-hidden="true">
+  <div class="grip"></div>
+  <div id="sheetBody"></div>
+</div>
+
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* تصميم المطبخ 3D — صفحة واحدة، من غير أي build step */
+(function () {
+  'use strict';
+
+  var LS_KEY = 'mahmoud-kitchen-v3';
+
+  /* ============================================================
+     البيانات
+     ============================================================ */
+  function defaultState() {
+    return {
+      room: { back: 300, left: 330, right: 330, ceiling: 280, wallT: 6 },
+      units: [
+        /* --- الحيطة الوسط (من 0 عند جناح الشمال) --- */
+        { id: 'b1', wall: 'back', offset: 0, w: 78, h: 70, d: 40, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 78×70' },
+        { id: 'b2', wall: 'back', offset: 78, w: 62, h: 70, d: 40, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 62×70' },
+        { id: 'b3', wall: 'back', offset: 140, w: 150, h: 35, d: 40, bottom: 180, kind: 'glass', color: '#9ec9e8', name: 'زجاج 150×35 فوق البوتاجاز' },
+        { id: 'b4', wall: 'back', offset: 140, w: 90, h: 90, d: 60, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'بوتاجاز 90×90' },
+        { id: 'b5', wall: 'back', offset: 70, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 140' },
+        { id: 'b6', wall: 'back', offset: 230, w: 70, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة 70' },
+
+        /* --- جناح الشمال --- */
+        { id: 'l1', wall: 'left', offset: 0, w: 70, h: 180, d: 70, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'تلاجة 70×180' },
+        { id: 'l2', wall: 'left', offset: 0, w: 80, h: 70, d: 50, bottom: 185, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 80×70' },
+        { id: 'l3', wall: 'left', offset: 80, w: 65, h: 150, d: 60, bottom: 0, kind: 'appliance', color: '#b3bbc3', name: 'فريزر 65×150' },
+        { id: 'l4', wall: 'left', offset: 80, w: 75, h: 70, d: 50, bottom: 155, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة 75×70' },
+        { id: 'l5', wall: 'left', offset: 145, w: 45, h: 250, d: 50, bottom: 0, kind: 'glass', color: '#9ec9e8', name: 'دولاب زجاج 45×250' },
+        { id: 'l6', wall: 'left', offset: 240, w: 50, h: 50, d: 0, bottom: 150, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
+
+        /* --- جناح اليمين --- */
+        { id: 'r1', wall: 'right', offset: 0, w: 50, h: 50, d: 0, bottom: 150, kind: 'window', color: '#8fbcd9', name: 'شباك 50×50' },
+        { id: 'r2', wall: 'right', offset: 60, w: 135, h: 105, d: 50, bottom: 145, kind: 'glass', color: '#9ec9e8', name: 'وحدة 135×105 (3 ضلف)' },
+        { id: 'r3', wall: 'right', offset: 195, w: 40, h: 130, d: 50, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'عمود 40×130' },
+        { id: 'r4', wall: 'right', offset: 235, w: 35, h: 130, d: 50, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'عمود 35×130' },
+        { id: 'r5', wall: 'right', offset: 60, w: 210, h: 90, d: 60, bottom: 0, kind: 'counter', topT: 4, color: '#f2f0ec', name: 'رخامة سودا 210' }
+      ]
+    };
+  }
+
+  var KINDS = {
+    mixed: 'زجاج فوق + فيبر تحت',
+    glass: 'زجاج',
+    fiber: 'فيبر / مقفول',
+    appliance: 'جهاز (تلاجة/فريزر/بوتاجاز)',
+    counter: 'رخامة ودفف تحت',
+    window: 'شباك'
+  };
+  var WALLS = { back: 'الحيطة الوسط', left: 'جناح الشمال', right: 'جناح اليمين' };
+  var PALETTE = ['#8d9299', '#5b6067', '#c9ced4', '#e9e6e0', '#f2f0ec', '#b07d3a', '#2f2f2f', '#9ec9e8', '#7fae7a', '#c05b4d'];
+
+  var state = load() || defaultState();
+  var undoStack = [];
+  var pendingSnapshot = null;
+  var saveTimer = null;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !s.room || !Array.isArray(s.units)) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ room: state.room, units: state.units })); } catch (e) {}
+    }, 180);
+  }
+  function snapshot() { return JSON.stringify({ room: state.room, units: state.units }); }
+  function pushUndo() {
+    undoStack.push(snapshot());
+    if (undoStack.length > 40) undoStack.shift();
+    document.getElementById('btnUndo').disabled = false;
+  }
+  function undo() {
+    var s = undoStack.pop();
+    if (!s) return;
+    var d = JSON.parse(s);
+    state.room = d.room; state.units = d.units;
+    if (state.sel && !findUnit(state.sel)) state.sel = null;
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+    refreshAll();
+    if (state.sel) openUnitSheet(state.sel); else closeSheet();
+  }
+
+  function findUnit(id) {
+    for (var i = 0; i < state.units.length; i++) if (state.units[i].id === id) return state.units[i];
+    return null;
+  }
+  function uid() { return 'u' + Math.random().toString(36).slice(2, 8); }
+  function wallLen(w) { return w === 'back' ? state.room.back : (w === 'left' ? state.room.left : state.room.right); }
+  function maxWing() { return Math.max(state.room.left, state.room.right); }
+
+  /* ============================================================
+     تحويل من إحداثيات الحيطة للعالم
+     lx = على طول الحيطة · ly = فوق · lz = للداخل في الغرفة
+     ============================================================ */
+  function toWorld(wall, lx, ly, lz) {
+    if (wall === 'back') return { x: lx, y: ly, z: lz };
+    if (wall === 'left') return { x: lz, y: ly, z: lx };
+    return { x: state.room.back - lz, y: ly, z: lx };
+  }
+  function dims(wall, w, h, d) {
+    return wall === 'back' ? { x: w, y: h, z: d } : { x: d, y: h, z: w };
+  }
+
+  /* ============================================================
+     المشهد ثلاثي الأبعاد
+     ============================================================ */
+  var scene, camera, renderer, controls, root, selHelper, raycaster;
+  var pickables = [];
+  var has3D = false;
+
+  function init3D() {
+    if (has3D || typeof THREE === 'undefined') return;
+    var stage = document.getElementById('stage');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe9edf1);
+    scene.fog = new THREE.Fog(0xe9edf1, 2600, 5200);
+
+    camera = new THREE.PerspectiveCamera(45, 1, 5, 6000);
+    renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+    stage.appendChild(renderer.domElement);
+
+    var hemi = new THREE.HemisphereLight(0xffffff, 0x8f8a82, 0.78);
+    scene.add(hemi);
+    var dir = new THREE.DirectionalLight(0xffffff, 0.70);
+    dir.position.set(-350, 700, 520);
+    dir.castShadow = true;
+    dir.shadow.mapSize.width = 1024;
+    dir.shadow.mapSize.height = 1024;
+    var s = 700;
+    dir.shadow.camera.left = -s; dir.shadow.camera.right = s;
+    dir.shadow.camera.top = s; dir.shadow.camera.bottom = -s;
+    dir.shadow.camera.near = 10; dir.shadow.camera.far = 2500;
+    scene.add(dir);
+    var fill = new THREE.DirectionalLight(0xffffff, 0.30);
+    fill.position.set(600, 400, -300);
+    scene.add(fill);
+
+    root = new THREE.Group();
+    scene.add(root);
+
+    raycaster = new THREE.Raycaster();
+
+    if (THREE.OrbitControls) {
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.09;
+      controls.screenSpacePanning = true;
+      controls.minDistance = 90;
+      controls.maxDistance = 2200;
+      controls.maxPolarAngle = Math.PI * 0.497;
+      controls.rotateSpeed = 0.85;
+      controls.zoomSpeed = 0.9;
+    }
+
+    var down = null;
+    renderer.domElement.addEventListener('pointerdown', function (e) {
+      down = { x: e.clientX, y: e.clientY, t: Date.now() };
+    });
+    renderer.domElement.addEventListener('pointerup', function (e) {
+      if (!down) return;
+      var dx = e.clientX - down.x, dy = e.clientY - down.y;
+      var moved = Math.sqrt(dx * dx + dy * dy);
+      var dt = Date.now() - down.t;
+      down = null;
+      if (moved > 12 || dt > 700) return;
+      var rect = renderer.domElement.getBoundingClientRect();
+      var p = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(p, camera);
+      var hits = raycaster.intersectObjects(pickables, false);
+      if (hits.length) select(hits[0].object.userData.unitId);
+      else select(null);
+    });
+
+    window.addEventListener('resize', onResize);
+    if (window.ResizeObserver) new ResizeObserver(onResize).observe(stage);
+    has3D = true;
+    onResize();
+  }
+
+  function onResize() {
+    if (!renderer) return;
+    var stage = document.getElementById('stage');
+    var w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  var matCache = {};
+  function mat(color, glass, metal) {
+    var key = color + (glass ? '|g' : '') + (metal ? '|m' : '');
+    if (matCache[key]) return matCache[key];
+    var m = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(color),
+      roughness: glass ? 0.06 : (metal ? 0.42 : 0.82),
+      metalness: metal ? 0.55 : 0.04,
+      transparent: !!glass,
+      opacity: glass ? 0.72 : 1,
+      depthWrite: !glass,
+      side: glass ? THREE.DoubleSide : THREE.FrontSide
+    });
+    matCache[key] = m;
+    return m;
+  }
+
+  var edgeMat = null;
+  function addBox(group, unit, lx, ly, lz, w, h, d, color, glass, metal) {
+    if (w <= 0 || h <= 0 || d <= 0) return null;
+    var world = toWorld(unit.wall, lx, ly, lz);
+    var dm = dims(unit.wall, w, h, d);
+    var geo = new THREE.BoxGeometry(dm.x, dm.y, dm.z);
+    var mesh = new THREE.Mesh(geo, mat(color, glass, metal));
+    mesh.position.set(world.x, world.y, world.z);
+    mesh.castShadow = !glass;
+    mesh.receiveShadow = true;
+    mesh.userData.unitId = unit.id;
+    group.add(mesh);
+    pickables.push(mesh);
+    if (!edgeMat) edgeMat = new THREE.LineBasicMaterial({ color: 0x5b5b5b, transparent: true, opacity: 0.35 });
+    var edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+    edges.position.copy(mesh.position);
+    group.add(edges);
+    return mesh;
+  }
+
+  function glassFront(group, unit, lx, cy, d, w, h, color) {
+    color = '#6fb3dd';
+    var cd = Math.max(d - 2, 1);
+    addBox(group, unit, lx, cy, cd / 2, w, h, cd, '#f2ede4', false, false);
+    addBox(group, unit, lx, cy, Math.max(d - 1.2, 0.6), Math.max(w - 2.5, 1), Math.max(h - 2.5, 1), 2.4, color, true, false);
+  }
+
+  function buildScene() {
+    if (!has3D) return;
+    while (root.children.length) {
+      var c = root.children.pop();
+      disposeNode(c);
+    }
+    pickables = [];
+    selHelper = null;
+    if (matCache) matCache = {};
+
+    var r = state.room;
+    var back = r.back, L = r.left, R = r.right, ceil = r.ceiling, t = r.wallT;
+
+    /* أرضية */
+    var floorGeo = new THREE.PlaneGeometry(back + 200, Math.max(L, R) + 200);
+    var floor = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({ color: 0xc9ab7e, roughness: 0.9 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(back / 2, 0, Math.max(L, R) / 2);
+    floor.receiveShadow = true;
+    root.add(floor);
+
+    var wallMat = new THREE.MeshStandardMaterial({
+      color: 0xdfe3e6, roughness: 0.9, transparent: true, opacity: 0.38,
+      depthWrite: false, side: THREE.DoubleSide
+    });
+    var wallEdge = new THREE.LineBasicMaterial({ color: 0x9a948a, transparent: true, opacity: 0.55 });
+
+    /* الحيطة الوسط */
+    var bw = new THREE.Mesh(new THREE.BoxGeometry(back + t * 2, ceil, t), wallMat);
+    bw.position.set(back / 2, ceil / 2, -t / 2);
+    bw.receiveShadow = true; bw.castShadow = true;
+    root.add(bw);
+    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(bw.geometry), wallEdge).copy(bw));
+
+    /* جناح الشمال */
+    var lw = new THREE.Mesh(new THREE.BoxGeometry(t, ceil, L), wallMat);
+    lw.position.set(-t / 2, ceil / 2, L / 2);
+    lw.receiveShadow = true; lw.castShadow = true;
+    root.add(lw);
+    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(lw.geometry), wallEdge).copy(lw));
+
+    /* جناح اليمين */
+    var rw = new THREE.Mesh(new THREE.BoxGeometry(t, ceil, R), wallMat);
+    rw.position.set(back + t / 2, ceil / 2, R / 2);
+    rw.receiveShadow = true; rw.castShadow = true;
+    root.add(rw);
+    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(rw.geometry), wallEdge).copy(rw));
+
+    /* الوحدات */
+    state.units.forEach(function (u) {
+      var g = new THREE.Group();
+      g.userData.unitId = u.id;
+
+      if (u.kind === 'window') {
+        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, -t / 2, u.w, u.h, t + 2, u.color || '#8fbcd9', true, false);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, 1.5, u.w, u.h, 3, '#ffffff', false, false);
+      } else if (u.kind === 'counter') {
+        var topT = (u.topT || 4);
+        var doorH = Math.max(u.h - topT, 0.5);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + doorH / 2, u.d / 2, u.w, doorH, u.d, u.color || '#f2f0ec', false, false);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + doorH + topT / 2, (u.d + 2) / 2, u.w, topT, u.d + 2, '#232323', false, false);
+      } else if (u.kind === 'mixed') {
+        var gh = Math.min(u.glassH || 35, u.h - 1);
+        var fh = Math.max(u.h - gh, 0.5);
+        addBox(g, u, u.offset + u.w / 2, u.bottom + fh / 2, u.d / 2, u.w, fh, u.d, u.color || '#8d9299', false, false);
+        glassFront(g, u, u.offset + u.w / 2, u.bottom + fh + gh / 2, u.d, u.w, gh, u.color || '#9ec9e8');
+      } else if (u.kind === 'glass') {
+        glassFront(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d, u.w, u.h, u.color || '#9ec9e8');
+      } else if (u.kind === 'appliance') {
+        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d / 2, u.w, u.h, u.d, u.color || '#c9ced4', false, true);
+      } else {
+        addBox(g, u, u.offset + u.w / 2, u.bottom + u.h / 2, u.d / 2, u.w, u.h, u.d, u.color || '#8d9299', false, false);
+      }
+
+      root.add(g);
+    });
+
+    if (state.sel) {
+      var g2 = null;
+      root.traverse(function (o) { if (o.userData && o.userData.unitId === state.sel && o.isGroup) g2 = o; });
+      if (g2) {
+        selHelper = new THREE.BoxHelper(g2, 0xff9800);
+        selHelper.material.linewidth = 2;
+        root.add(selHelper);
+      }
+    }
+    render3D();
+  }
+
+  function disposeNode(node) {
+    node.traverse && node.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && !Array.isArray(o.material) && o.material.dispose && o.material !== edgeMat) {
+        /* materials are cached; leave them */
+      }
+    });
+    if (node.parent) node.parent.remove(node);
+  }
+
+  var rafId = null;
+  function render3D() {
+    if (!has3D || !renderer) return;
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+  function loop() {
+    rafId = requestAnimationFrame(loop);
+    render3D();
+  }
+
+  function setCam(kind) {
+    if (!has3D) return;
+    var r = state.room, back = r.back, L = r.left, R = r.right, ceil = r.ceiling;
+    var midZ = Math.max(L, R) / 2;
+    var pos, tgt;
+    if (kind === 'top') {
+      pos = [back / 2, Math.max(back, L, R) * 1.55, midZ + Math.max(back, L, R) * 0.5];
+      tgt = [back / 2, 0, midZ];
+    } else if (kind === 'front') {
+      pos = [back / 2, 165, midZ + Math.max(back, L, R) * 1.55];
+      tgt = [back / 2, 120, 0];
+    } else if (kind === 'left') {
+      pos = [-Math.max(back, L, R) * 1.15, 260, midZ * 0.8];
+      tgt = [back / 2, 110, midZ * 0.55];
+    } else if (kind === 'right') {
+      pos = [back + Math.max(back, L, R) * 1.15, 260, midZ * 0.8];
+      tgt = [back / 2, 110, midZ * 0.55];
+    } else {
+      pos = [back * 0.56, ceil * 1.58, Math.max(back, L, R) * 1.90];
+      tgt = [back / 2, 100, midZ * 0.42];
+    }
+    camera.position.set(pos[0], pos[1], pos[2]);
+    if (controls) { controls.target.set(tgt[0], tgt[1], tgt[2]); controls.update(); }
+    camera.lookAt(tgt[0], tgt[1], tgt[2]);
+    render3D();
+    if (location.search.indexOf('debug=1') >= 0) {
+      var d = Math.sqrt(Math.pow(camera.position.x - tgt[0], 2) + Math.pow(camera.position.y - tgt[1], 2) + Math.pow(camera.position.z - tgt[2], 2));
+      document.getElementById('hint').textContent = 'DBG pos=' + [camera.position.x, camera.position.y, camera.position.z].map(Math.round).join(',') +
+        ' tgt=' + tgt.map(Math.round).join(',') + ' dist=' + Math.round(d) + ' fov=' + camera.fov + ' aspect=' + camera.aspect.toFixed(2) +
+        ' size=' + renderer.domElement.width + 'x' + renderer.domElement.height + ' stage=' + document.getElementById('stage').clientWidth + 'x' + document.getElementById('stage').clientHeight;
+    }
+  }
+
+  /* ============================================================
+     المسقط والواجهات (SVG)
+     ============================================================ */
+  function unitFill(u) {
+    if (u.kind === 'glass') return '#cfe6f4';
+    if (u.kind === 'mixed') return '#e6e9ec';
+    if (u.kind === 'appliance') return '#dfe3e7';
+    if (u.kind === 'counter') return '#f0ede7';
+    if (u.kind === 'window') return '#a9d3ec';
+    return u.color || '#dfe3e7';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function svgTop(interactive) {
+    var r = state.room, back = r.back, L = r.left, R = r.right, maxZ = Math.max(L, R);
+    var pad = 26;
+    var W = back + pad * 2, H = maxZ + pad * 2;
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    s += '<g transform="translate(' + pad + ',' + pad + ')">';
+    /* أرضية */
+    s += '<rect x="0" y="0" width="' + back + '" height="' + maxZ + '" fill="#f7f4ee" stroke="none"/>';
+    /* الحيطة الوسط */
+    s += '<line x1="0" y1="0" x2="' + back + '" y2="0" stroke="#5b6067" stroke-width="5"/>';
+    /* الشمال */
+    s += '<line x1="0" y1="0" x2="0" y2="' + L + '" stroke="#5b6067" stroke-width="5"/>';
+    /* اليمين */
+    s += '<line x1="' + back + '" y1="0" x2="' + back + '" y2="' + R + '" stroke="#5b6067" stroke-width="5"/>';
+
+    state.units.forEach(function (u) {
+      var x, y, w, h;
+      if (u.wall === 'back') { x = u.offset; y = 0; w = u.w; h = u.d || 12; }
+      else if (u.wall === 'left') { x = 0; y = u.offset; w = u.d || 12; h = u.w; }
+      else { x = back - (u.d || 12); y = u.offset; w = u.d || 12; h = u.w; }
+      var cls = 'u' + (state.sel === u.id ? ' sel' : '');
+      s += '<rect class="' + cls + '" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
+        '" fill="' + unitFill(u) + '" stroke="#8b8578" stroke-width="1.2" rx="1.5"/>';
+      if (u.kind === 'window') {
+        s += '<line x1="' + (x + w / 2) + '" y1="' + y + '" x2="' + (x + w / 2) + '" y2="' + (y + h) + '" stroke="#5d9cc4" stroke-width="1.4"/>';
+      }
+    });
+    /* أسماء الحيوط */
+    s += '<text x="' + back / 2 + '" y="-10" text-anchor="middle" fill="#7a756c">الحيطة الوسط ' + back + '</text>';
+    s += '<text x="-10" y="' + L / 2 + '" text-anchor="middle" fill="#7a756c" transform="rotate(-90 -10 ' + (L / 2) + ')">الشمال ' + L + '</text>';
+    s += '<text x="' + (back + 10) + '" y="' + R / 2 + '" text-anchor="middle" fill="#7a756c" transform="rotate(90 ' + (back + 10) + ' ' + (R / 2) + ')">اليمين ' + R + '</text>';
+    s += '</g></svg>';
+    return s;
+  }
+
+  function svgElev(wall, interactive) {
+    var r = state.room, len = wallLen(wall), ceil = r.ceiling;
+    var pad = 24;
+    var W = len + pad * 2, H = ceil + pad * 2;
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    s += '<g transform="translate(' + pad + ',' + pad + ')">';
+    s += '<rect x="0" y="0" width="' + len + '" height="' + ceil + '" fill="#fbf9f5" stroke="#cfc8bb"/>';
+    /* خط الأرض والسقف */
+    s += '<line x1="0" y1="' + ceil + '" x2="' + len + '" y2="' + ceil + '" stroke="#5b6067" stroke-width="4"/>';
+
+    state.units.filter(function (u) { return u.wall === wall; }).forEach(function (u) {
+      var x = u.offset, y = ceil - (u.bottom + u.h), w = u.w, h = u.h;
+      var cls = 'u' + (state.sel === u.id ? ' sel' : '');
+      s += '<rect class="' + cls + '" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
+        '" fill="' + unitFill(u) + '" stroke="#6f6a60" stroke-width="1.2" rx="1.5"/>';
+      if (u.kind === 'mixed') {
+        var gh = Math.min(u.glassH || 35, u.h - 1);
+        s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + gh +
+          '" fill="#cfe6f4" stroke="#6f6a60" stroke-width="1"/>';
+      }
+      if (u.kind === 'counter') {
+        s += '<rect class="u" data-id="' + u.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + (u.topT || 4) +
+          '" fill="#2b2b2b" stroke="none"/>';
+      }
+      if (w > 34 && h > 16) {
+        s += '<text direction="ltr" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 3) + '" text-anchor="middle">' + esc(u.w + '×' + u.h) + '</text>';
+      }
+    });
+    s += '<text x="' + len / 2 + '" y="' + (ceil + 16) + '" text-anchor="middle" fill="#7a756c">' + esc(WALLS[wall]) + ' — ' + len + ' سم · سقف ' + ceil + '</text>';
+    s += '</g></svg>';
+    return s;
+  }
+
+  function buildViews() {
+    var host = document.getElementById('views');
+    host.innerHTML = '';
+    var cards = [
+      { key: 'top', title: 'مسقط من فوق', svg: svgTop(), wall: null },
+      { key: 'back', title: 'الحيطة الوسط', svg: svgElev('back'), wall: 'back' },
+      { key: 'left', title: 'جناح الشمال', svg: svgElev('left'), wall: 'left' },
+      { key: 'right', title: 'جناح اليمين', svg: svgElev('right'), wall: 'right' }
+    ];
+    cards.forEach(function (c) {
+      var d = document.createElement('div');
+      d.className = 'card';
+      var head = document.createElement('div');
+      head.className = 'head';
+      head.innerHTML = '<h3>' + c.title + '</h3>';
+      if (c.wall) {
+        var b = document.createElement('button');
+        b.textContent = '+';
+        b.title = 'أضف وحدة على ' + WALLS[c.wall];
+        b.onclick = function () { addUnit(c.wall); };
+        head.appendChild(b);
+      }
+      d.appendChild(head);
+      var wrap = document.createElement('div');
+      wrap.innerHTML = c.svg;
+      d.appendChild(wrap);
+      wrap.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && t.getAttribute && t.getAttribute('data-id')) select(t.getAttribute('data-id'));
+      });
+      host.appendChild(d);
+    });
+  }
+
+  /* ============================================================
+     التحديد والمحرر
+     ============================================================ */
+  function select(id) {
+    state.sel = id;
+    buildScene();
+    buildViews();
+    var tag = document.getElementById('seltag');
+    if (id) {
+      var u = findUnit(id);
+      if (u) {
+        tag.style.display = 'block';
+        tag.innerHTML = 'محدد: <b>' + esc(u.name || 'وحدة') + '</b> · ' + u.w + '×' + u.h + '×' + u.d;
+        openUnitSheet(id);
+      }
+    } else {
+      tag.style.display = 'none';
+      closeSheet();
+    }
+  }
+
+  function refreshAll() {
+    buildScene();
+    buildViews();
+    var tag = document.getElementById('seltag');
+    if (tag && state.sel) {
+      var u = findUnit(state.sel);
+      if (u) {
+        tag.style.display = 'block';
+        tag.innerHTML = 'محدد: <b>' + esc(u.name || 'وحدة') + '</b> · ' + u.w + '×' + u.h + '×' + u.d;
+      }
+    }
+  }
+
+  var sheet = document.getElementById('sheet');
+  var scrim = document.getElementById('scrim');
+
+  function openSheet(html) {
+    document.getElementById('sheetBody').innerHTML = html;
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    scrim.classList.add('on');
+  }
+  function closeSheet() {
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('on');
+    state.sel = null;
+    var tag = document.getElementById('seltag');
+    if (tag) tag.style.display = 'none';
+  }
+
+  function fieldNum(label, key, val, min, max, step) {
+    return '<div class="fld"><label>' + label + '</label><input type="number" inputmode="decimal" data-key="' + key +
+      '" value="' + val + '" min="' + (min == null ? 0 : min) + '"' + (max ? ' max="' + max + '"' : '') +
+      ' step="' + (step || 1) + '"></div>';
+  }
+
+  function openUnitSheet(id) {
+    var u = findUnit(id);
+    if (!u) return;
+    var html = '';
+    html += '<h2><span class="dot" style="background:' + (u.color || '#8d9299') + '"></span>' + esc(WALLS[u.wall]) + '</h2>';
+    html += '<div class="grid">';
+    html += '<div class="fld wide"><label>الاسم</label><input type="text" data-key="name" value="' + esc(u.name || '') + '"></div>';
+    html += '<div class="fld wide"><label>النوع</label><select data-key="kind">';
+    Object.keys(KINDS).forEach(function (k) {
+      html += '<option value="' + k + '"' + (u.kind === k ? ' selected' : '') + '>' + KINDS[k] + '</option>';
+    });
+    html += '</select></div>';
+    html += fieldNum('العرض (سم)', 'w', u.w, 1, 600);
+    html += fieldNum('الارتفاع (سم)', 'h', u.h, 1, 400);
+    html += fieldNum('العمق (سم)', 'd', u.d, 0, 200);
+    html += fieldNum('الارتفاع عن الأرض', 'bottom', u.bottom, 0, 400);
+    html += fieldNum('الموضع على الحيطة', 'offset', u.offset, 0, 900);
+    if (u.kind === 'mixed') html += fieldNum('ارتفاع الزجاج العلوي', 'glassH', (u.glassH || 35), 1, 200);
+    if (u.kind === 'counter') html += fieldNum('سماكة الرخامة', 'topT', (u.topT || 4), 1, 20);
+    html += '<div class="fld wide"><label>اللون</label><input type="color" data-key="color" value="' + (u.color || '#8d9299') + '">';
+    html += '<div class="chips">';
+    PALETTE.forEach(function (c) {
+      html += '<span class="chip' + (c.toLowerCase() === (u.color || '').toLowerCase() ? ' on' : '') + '" data-color="' + c + '" style="background:' + c + '"></span>';
+    });
+    html += '</div></div>';
+    html += '</div>';
+
+    var over = (u.offset + u.w) > wallLen(u.wall) + 0.5;
+    if (over) html += '<div class="warn">⚠ الوحدة خارج طول الحيطة (' + wallLen(u.wall) + ' سم) بـ ' + Math.round(u.offset + u.w - wallLen(u.wall)) + ' سم</div>';
+
+    html += '<div class="row">';
+    html += '<button class="primary" data-act="dup">نسخة</button>';
+    html += '<button data-act="toback">انقلها للوسط</button>';
+    html += '<button data-act="toleft">انقلها للشمال</button>';
+    html += '<button data-act="toright">انقلها لليمين</button>';
+    html += '<button class="danger" data-act="del">حذف الوحدة</button>';
+    html += '<button class="ghost" data-act="close">إغلاق</button>';
+    html += '</div>';
+    html += '<div class="note">المقاسات كلها بالسنتيمتر. أي تغيير بيتحفظ تلقائيًا على الجهاز.</div>';
+
+    openSheet(html);
+    wireSheet(id);
+  }
+
+  function wireSheet(id) {
+    var body = document.getElementById('sheetBody');
+
+    body.querySelectorAll('input[data-key],select[data-key]').forEach(function (el) {
+      el.addEventListener('focus', function () { pendingSnapshot = snapshot(); });
+      var handler = function () {
+        var u = findUnit(id);
+        if (!u) return;
+        if (pendingSnapshot) { undoStack.push(pendingSnapshot); pendingSnapshot = null; if (undoStack.length > 40) undoStack.shift(); document.getElementById('btnUndo').disabled = false; }
+        var key = el.getAttribute('data-key');
+        var v = el.value;
+        if (el.type === 'number') { v = parseFloat(v); if (isNaN(v)) return; }
+        u[key] = v;
+        if (key === 'kind') { openUnitSheet(id); }
+        save(); refreshAll();
+      };
+      el.addEventListener('input', handler);
+      el.addEventListener('change', handler);
+    });
+
+    body.querySelectorAll('.chip').forEach(function (ch) {
+      ch.addEventListener('click', function () {
+        var u = findUnit(id);
+        if (!u) return;
+        pushUndo();
+        u.color = ch.getAttribute('data-color');
+        save(); refreshAll(); openUnitSheet(id);
+      });
+    });
+
+    body.querySelectorAll('button[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var act = b.getAttribute('data-act');
+        var u = findUnit(id);
+        if (act === 'close') { closeSheet(); buildViews(); buildScene(); return; }
+        if (!u) return;
+        if (act === 'del') {
+          pushUndo();
+          state.units = state.units.filter(function (x) { return x.id !== id; });
+          state.sel = null;
+          save(); closeSheet(); refreshAll();
+        } else if (act === 'dup') {
+          pushUndo();
+          var c = JSON.parse(JSON.stringify(u));
+          c.id = uid();
+          c.offset = u.offset + u.w;
+          c.name = (u.name || 'وحدة') + ' (نسخة)';
+          state.units.push(c);
+          save(); refreshAll(); select(c.id);
+        } else if (act.indexOf('to') === 0) {
+          pushUndo();
+          u.wall = act === 'toback' ? 'back' : (act === 'toleft' ? 'left' : 'right');
+          save(); refreshAll(); openUnitSheet(id);
+        }
+      });
+    });
+  }
+
+  function openRoomSheet() {
+    var r = state.room;
+    var html = '<h2><span class="dot"></span>مقاسات الغرفة</h2><div class="grid">';
+    html += fieldNum('الحيطة الوسط (عرض)', 'back', r.back, 50, 1200);
+    html += fieldNum('جناح الشمال (طول)', 'left', r.left, 50, 1200);
+    html += fieldNum('جناح اليمين (طول)', 'right', r.right, 50, 1200);
+    html += fieldNum('ارتفاع السقف', 'ceiling', r.ceiling, 150, 400);
+    html += fieldNum('سماكة الحيطة', 'wallT', r.wallT, 2, 30);
+    html += '</div>';
+    html += '<div class="row"><button class="ghost" data-act="close">إغلاق</button></div>';
+    html += '<div class="note">الحيطتين الجانبيتين بيدأوا من نهاية الحيطة الوسط، وبيتقفلوا الشكل U.</div>';
+    openSheet(html);
+    var body = document.getElementById('sheetBody');
+    body.querySelectorAll('input[data-key]').forEach(function (el) {
+      el.addEventListener('focus', function () { pendingSnapshot = snapshot(); });
+      var h = function () {
+        if (pendingSnapshot) { undoStack.push(pendingSnapshot); pendingSnapshot = null; document.getElementById('btnUndo').disabled = false; }
+        var v = parseFloat(el.value);
+        if (isNaN(v)) return;
+        state.room[el.getAttribute('data-key')] = v;
+        save(); refreshAll();
+      };
+      el.addEventListener('input', h);
+      el.addEventListener('change', h);
+    });
+    body.querySelectorAll('button[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () { closeSheet(); buildViews(); buildScene(); });
+    });
+  }
+
+  function addUnit(wall) {
+    pushUndo();
+    var maxEnd = 0;
+    state.units.forEach(function (u) { if (u.wall === wall) maxEnd = Math.max(maxEnd, u.offset + u.w); });
+    var u = {
+      id: uid(), wall: wall, offset: Math.min(maxEnd, Math.max(wallLen(wall) - 60, 0)),
+      w: 60, h: 70, d: 40, bottom: 145, kind: 'mixed', glassH: 35, color: '#8d9299', name: 'وحدة جديدة'
+    };
+    if (wall === 'back') u.offset = Math.min(maxEnd, state.room.back - 60);
+    state.units.push(u);
+    save();
+    refreshAll();
+    select(u.id);
+  }
+
+  /* ============================================================
+     تصدير / استيراد / طباعة
+     ============================================================ */
+  function downloadData(name, dataUrl) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 500);
+  }
+
+  function exportJSON() {
+    var data = { room: state.room, units: state.units, exported: new Date().toISOString() };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    downloadData('kitchen-' + new Date().toISOString().slice(0, 10) + '.json', url);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function importJSON(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var d = JSON.parse(fr.result);
+        if (!d.room || !Array.isArray(d.units)) throw new Error('bad');
+        pushUndo();
+        state.room = d.room;
+        state.units = d.units.map(function (u) { if (!u.id) u.id = uid(); return u; });
+        state.sel = null;
+        save(); refreshAll(); closeSheet();
+        alert('تم استيراد التصميم');
+      } catch (e) { alert('الملف مش صالح'); }
+    };
+    fr.readAsText(file);
+  }
+
+  function exportPNG() {
+    if (!has3D) { alert('الرسم ثلاثي الأبعاد لسه ما اتحمّلش'); return; }
+    render3D();
+    var url = renderer.domElement.toDataURL('image/png');
+    downloadData('kitchen-3d.png', url);
+  }
+
+  function buildPrint() {
+    var r = state.room;
+    var html = '<h1>تصميم المطبخ — المقاسات بالسنتيمتر</h1>';
+    html += '<div>الحيطة الوسط ' + r.back + ' · جناح الشمال ' + r.left + ' · جناح اليمين ' + r.right + ' · السقف ' + r.ceiling + '</div>';
+    html += '<div class="pgrid" style="margin-top:8px">';
+    html += '<div class="pcard"><h4>مسقط من فوق</h4>' + svgTop() + '</div>';
+    html += '<div class="pcard"><h4>الحيطة الوسط</h4>' + svgElev('back') + '</div>';
+    html += '<div class="pcard"><h4>جناح الشمال</h4>' + svgElev('left') + '</div>';
+    html += '<div class="pcard"><h4>جناح اليمين</h4>' + svgElev('right') + '</div>';
+    html += '</div>';
+    html += '<table><thead><tr><th>الوحدة</th><th>الحيطة</th><th>النوع</th><th>العرض</th><th>الارتفاع</th><th>العمق</th><th>عن الأرض</th><th>الموضع</th></tr></thead><tbody>';
+    state.units.forEach(function (u) {
+      html += '<tr><td>' + esc(u.name || '') + '</td><td>' + WALLS[u.wall] + '</td><td>' + KINDS[u.kind] + '</td><td>' + u.w +
+        '</td><td>' + u.h + '</td><td>' + u.d + '</td><td>' + u.bottom + '</td><td>' + u.offset + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('printArea').innerHTML = html;
+  }
+
+  function printPlan() {
+    buildPrint();
+    setTimeout(function () { window.print(); }, 60);
+  }
+
+  /* ============================================================
+     التشغيل
+     ============================================================ */
+  function boot() {
+    init3D();
+    buildScene();
+    buildViews();
+    if (has3D) {
+      var q = {};
+      try {
+        (location.search || '').replace(/^\?/, '').split('&').forEach(function (kv) {
+          var pp = kv.split('=');
+          if (pp[0]) q[decodeURIComponent(pp[0])] = decodeURIComponent(pp[1] || '');
+        });
+      } catch (e) {}
+      setCam(q.cam || 'iso');
+      loop();
+    } else {
+      document.getElementById('hint').textContent = 'الرسم ثلاثي الأبعاد محتاج إنترنت أول مرة (مكتبة three.js). المسقط والواجهات شغالين عادي.';
+    }
+    document.getElementById('btnUndo').disabled = true;
+
+    document.getElementById('btnAdd').onclick = function () {
+      addUnit(state.sel ? (findUnit(state.sel) || {}).wall || 'back' : 'back');
+    };
+    document.getElementById('btnRoom').onclick = openRoomSheet;
+    document.getElementById('btnUndo').onclick = undo;
+    document.getElementById('btnJson').onclick = exportJSON;
+    document.getElementById('btnPng').onclick = exportPNG;
+    document.getElementById('btnPrint').onclick = printPlan;
+    document.getElementById('btnImport').onclick = function () { document.getElementById('fileImport').click(); };
+    document.getElementById('fileImport').onchange = function (e) {
+      if (e.target.files && e.target.files[0]) importJSON(e.target.files[0]);
+      e.target.value = '';
+    };
+    document.getElementById('btnReset').onclick = function () {
+      if (!confirm('ترجّع التصميم الأصلي وتمسح تعديلاتك؟')) return;
+      pushUndo();
+      var d = defaultState();
+      state.room = d.room;
+      state.units = d.units;
+      state.sel = null;
+      save(); closeSheet(); refreshAll(); if (has3D) setCam('iso');
+    };
+    document.querySelectorAll('#camrow button').forEach(function (b) {
+      b.onclick = function () { setCam(b.getAttribute('data-cam')); };
+    });
+    scrim.addEventListener('click', function () { closeSheet(); buildViews(); buildScene(); });
+
+    window.addEventListener('beforeunload', function () {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ room: state.room, units: state.units })); } catch (e) {}
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+</body>
+</html>
