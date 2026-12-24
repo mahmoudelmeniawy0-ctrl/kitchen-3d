@@ -633,7 +633,7 @@
           '" fill="#2b2b2b" stroke="none"/>';
       }
       if (w > 34 && h > 16) {
-        s += '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 3) + '" text-anchor="middle">' + esc(u.w + '×' + u.h) + '</text>';
+        s += '<text direction="ltr" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 3) + '" text-anchor="middle">' + esc(u.w + '×' + u.h) + '</text>';
       }
     });
     s += '<text x="' + len / 2 + '" y="' + (ceil + 16) + '" text-anchor="middle" fill="#7a756c">' + esc(WALLS[wall]) + ' — ' + len + ' سم · سقف ' + ceil + '</text>';
